@@ -1,8 +1,18 @@
+<div align="center">
+
 # esp32-deepseek
 
-**在 30 块钱的 ESP32-S3（512 KB SRAM + 8 MB PSRAM）上，仅用 4 根杜邦线外接 MicroSD 卡，100% 本地跑通完整 28 层 DeepSeek-R1-Distill-Qwen-1.5B（1.06 GB Q4 GGUF）—— 通过裸写 40 MHz GPSPI2 寄存器 + 手写 128-bit PIE SIMD 汇编 + 双核 Ping-Pong，实现 41.4× 均摊提速！**
+### 仅用 4 根杜邦线，在 \$5（~30 元）ESP32-S3 上 **100% 本地跑通 1.06 GB DeepSeek-R1-1.5B** —— 裸写 40 MHz GPSPI2 + 手写 128-bit PIE SIMD 汇编，提速 **41.4×**。
 
-> [English Documentation (README.md)](README.md)
+[English](README.md) | [简体中文](README_ZH.md)
+
+<br/>
+
+![ESP32-S3 40MHz GPSPI2 + PIE SIMD 本地跑 DeepSeek-1.5B 实拍大屏](assets/demo.gif)
+
+<sub><b>实机大屏回放：</b>4 根杜邦线外接 MicroSD 卡，40.00 MHz 裸写 GPSPI2 持续 3.150 MB/s 零 CRC 错误，Core 1 跑手写 128-bit PIE SIMD 汇编隐藏 94.6% 计算，全程 0 PC 代算。</sub>
+
+</div>
 
 ---
 

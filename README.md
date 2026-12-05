@@ -1,11 +1,23 @@
+<div align="center">
+
 # esp32-deepseek
 
-**Full 28-layer DeepSeek-R1-Distill-Qwen-1.5B (1.06 GB Q4 GGUF) running 100% locally on a $5 ESP32-S3 (512 KB SRAM + 8 MB PSRAM) over 4 Dupont wires — accelerated 41.4× via bare-metal 40 MHz GPSPI2 + hand-written 128-bit PIE SIMD assembly.**
+### Run 1.06 GB DeepSeek-R1-1.5B 100% locally on a $5 ESP32-S3 over 4 Dupont wires — **41.4× faster** via bare-metal 40 MHz SPI + 128-bit PIE SIMD assembly.
 
-> [中文文档 (README_ZH.md)](README_ZH.md)
+[![ESP32-S3](https://img.shields.io/badge/MCU-ESP32--S3_(512KB_SRAM_%2B_8MB_PSRAM)-E7352C?logo=espressif)](#)
+[![Speedup](https://img.shields.io/badge/Speedup-41.4%C3%97_(796s_%E2%86%92_19.2s%2Ftok)-16A34A)](#)
+[![Zero Offload](https://img.shields.io/badge/PC_Offloading-0%25_(100%25_On--Device)-2563EB)](#)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-<!-- Tip: Replace with a 10–15s compressed GIF of your live serial output / dashboard! -->
-<!-- ![ESP32-S3 DeepSeek-1.5B Demo](assets/demo.gif) -->
+[English](README.md) | [简体中文](README_ZH.md)
+
+<br/>
+
+![ESP32-S3 running 1.06 GB DeepSeek-R1-1.5B at 40 MHz GPSPI2 + PIE SIMD](assets/demo.gif)
+
+<sub><b>Live hardware telemetry (15× playback):</b> Streaming an unmodified 1.06 GB Q4 GGUF from MicroSD over 4 Dupont wires at <b>40.00 MHz GPSPI2 (3.150 MB/s, 0 CRC errors)</b> while Core 1 executes hand-written Xtensa 128-bit PIE SIMD assembly — hiding 94.6% of compute behind SD I/O.</sub>
+
+</div>
 
 ---
 
