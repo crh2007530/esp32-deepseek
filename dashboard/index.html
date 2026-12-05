@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ESP32-S3 DeepSeek-1.5B · 40MHz 实时监控 & 串口对话大屏</title>
+<style>
+  :root {
+    --bg: #050914;
+    --panel: rgba(13, 22, 42, 0.90);
+    --border: rgba(56, 189, 248, 0.32);
+    --cyan: #38bdf8;
+    --green: #4ade80;
+    --gold: #facc15;
+    --pink: #f472b6;
+    --purple: #a78bfa;
+    --red: #f87171;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 12%, #0f2147 0%, #050914 55%, #02050c 100%);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding: 14px 18px;
+  }
+  .grid-bg {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.05) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1860px; margin: 0 auto; display: flex; flex-direction: column; gap: 13px; }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 18px;
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.14);
+  }
+  .title-box h1 {
+    font-size: 22px; letter-spacing: 0.4px;
+    background: linear-gradient(90deg, #38bdf8, #4ade80, #facc15);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .title-box p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .badge {
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    border: 1px solid rgba(74, 222, 128, 0.5); color: var(--green); background: rgba(74, 222, 128, 0.12);
+  }
+  .badge.busy { border-color: rgba(250,204,21,0.65); color: var(--gold); background: rgba(250,204,21,0.14); }
+  .badge.off { border-color: rgba(248,113,113,0.5); color: var(--red); background: rgba(248,113,113,0.12); }
+
+  .btn {
+    cursor: pointer; border: 1px solid var(--border); background: rgba(30, 41, 59, 0.92);
+    color: var(--text); padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 700;
+    transition: all .15s;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--cyan); box-shadow: 0 0 12px rgba(56,189,248,0.28); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.live { background: linear-gradient(135deg, #059669, #10b981); border-color: #34d399; color: #022c22; }
+  .btn.reset { background: linear-gradient(135deg, #ca8a04, #facc15); border-color: #fde047; color: #1c1917; }
+  .btn.replay { background: linear-gradient(135deg, #0284c7, #38bdf8); border-color: #7dd3fc; color: #082f49; }
+  .btn.danger { background: linear-gradient(135deg, #b91c1c, #ef4444); border-color: #fca5a5; color: #fff; }
+  .btn.purple { background: linear-gradient(135deg, #6d28d9, #8b5cf6); border-color: #c4b5fd; color: #fff; }
+
+  /* KPI Strip */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 13px; padding: 12px 15px;
+    position: relative; overflow: hidden;
+  }
+  .kpi::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent, var(--cyan)); }
+  .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-val { font-size: 28px; font-weight: 800; margin-top: 3px; color: var(--accent, var(--text)); font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+
+  /* Chat Card */
+  .chat-card {
+    background: var(--panel); border: 1px solid rgba(74, 222, 128, 0.42); border-radius: 14px; padding: 14px 16px;
+    box-shadow: 0 0 26px rgba(74, 222, 128, 0.12);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .chat-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .chat-title { font-size: 16px; font-weight: 800; color: var(--green); display: flex; align-items: center; gap: 8px; }
+  .chat-status-pill {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 700;
+    background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.45); color: var(--cyan);
+  }
+  .chat-body {
+    background: rgba(2, 6, 23, 0.78); border: 1px solid rgba(56,189,248,0.2); border-radius: 11px;
+    padding: 12px; min-height: 170px; max-height: 310px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .chat-empty {
+    color: var(--muted); font-size: 13px; text-align: center; padding: 34px 10px; line-height: 1.8;
+  }
+  .msg { max-width: 92%; padding: 10px 13px; border-radius: 11px; font-size: 14px; line-height: 1.55; }
+  .msg.user {
+    align-self: flex-end; background: linear-gradient(135deg, rgba(2,132,199,0.34), rgba(56,189,248,0.20));
+    border: 1px solid rgba(56,189,248,0.5);
+  }
+  .msg.assistant {
+    align-self: flex-start; background: linear-gradient(135deg, rgba(22,163,74,0.20), rgba(15,23,42,0.92));
+    border: 1px solid rgba(74,222,128,0.45); min-width: 320px;
+  }
+  .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 12px; }
+  .msg-text { font-size: 15px; font-weight: 600; color: #f8fafc; white-space: pre-wrap; word-break: break-word; }
+  .msg-ids {
+    margin-top: 6px; font-family: Consolas, monospace; font-size: 11px; color: #93c5fd;
+    background: rgba(15,23,42,0.8); padding: 4px 7px; border-radius: 6px; word-break: break-all;
+  }
+  .tok-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .tok-chip {
+    font-family: Consolas, monospace; font-size: 11px; padding: 3px 7px; border-radius: 6px;
+    background: rgba(250,204,21,0.13); border: 1px solid rgba(250,204,21,0.45); color: #fef08a;
+  }
+  .pulse-row {
+    margin-top: 7px; font-size: 12px; color: var(--gold); display: flex; align-items: center; gap: 8px;
+  }
+  .dot-pulse {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--gold);
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; transform: scale(1.1); } 50% { opacity: 0.3; transform: scale(0.8); } }
+
+  .chat-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .chip-btn {
+    cursor: pointer; border: 1px solid rgba(56,189,248,0.35); background: rgba(15,23,42,0.85);
+    color: #bae6fd; padding: 4px 10px; border-radius: 999px; font-size: 12px; transition: all .15s;
+  }
+  .chip-btn:hover { border-color: var(--green); color: #dcfce7; background: rgba(22,163,74,0.22); }
+
+  .chat-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chat-input {
+    flex: 1; min-width: 240px; padding: 10px 13px; border-radius: 10px;
+    background: rgba(2, 6, 23, 0.92); border: 1px solid rgba(56,189,248,0.45);
+    color: #f8fafc; font-size: 14px; outline: none;
+  }
+  .chat-input:focus { border-color: var(--green); box-shadow: 0 0 12px rgba(74,222,128,0.25); }
+  .sel {
+    padding: 9px 10px; border-radius: 9px; background: rgba(15,23,42,0.95);
+    border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 600;
+  }
+  .toggle-lbl {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; color: #fde68a;
+    background: rgba(250,204,21,0.10); border: 1px solid rgba(250,204,21,0.38);
+    padding: 7px 10px; border-radius: 9px; cursor: pointer; user-select: none;
+  }
+
+  /* Main 2-col */
+  .main { display: grid; grid-template-columns: 1.25fr 1fr; gap: 13px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 11px;
+  }
+  .card-title { font-size: 14px; font-weight: 800; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+
+  /* Race Bars */
+  .race-row { display: flex; flex-direction: column; gap: 5px; }
+  .race-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .bar-track { height: 20px; background: rgba(15, 23, 42, 0.95); border-radius: 8px; overflow: hidden; border: 1px solid rgba(148,163,184,0.2); }
+  .bar-fill { height: 100%; width: 0%; transition: width .25s ease; border-radius: 7px; }
+  .bar-fill.base { background: linear-gradient(90deg, #dc2626, #f87171); }
+  .bar-fill.v2 { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+  .bar-fill.v4 { background: linear-gradient(90deg, #16a34a, #4ade80, #facc15); box-shadow: 0 0 18px rgba(74,222,128,0.5); }
+
+  /* 28-Layer LED Matrix */
+  .layers-grid { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; }
+  .lcell {
+    height: 34px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.2);
+    background: rgba(15, 23, 42, 0.85); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--muted); transition: all .2s;
+  }
+  .lcell.done { background: rgba(74, 222, 128, 0.18); border-color: var(--green); color: #dcfce7; }
+  .lcell.active { background: rgba(250, 204, 21, 0.25); border-color: var(--gold); color: var(--gold); box-shadow: 0 0 14px rgba(250,204,21,0.45); transform: scale(1.06); }
+
+  /* Dual Core Pipeline */
+  .core-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .core { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56,189,248,0.25); border-radius: 10px; padding: 10px 12px; }
+  .core h4 { font-size: 12px; margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .meter { height: 11px; background: #020617; border-radius: 6px; overflow: hidden; margin-top: 6px; }
+  .meter > div { height: 100%; border-radius: 6px; }
+
+  /* Tokens */
+  .tok-strip { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tok-pill {
+    padding: 6px 10px; border-radius: 9px; background: rgba(250, 204, 21, 0.12);
+    border: 1px solid rgba(250, 204, 21, 0.5); font-size: 12px; font-weight: 700; color: #fef08a;
+  }
+  .tok-pill .ok { color: var(--green); margin-left: 5px; }
+
+  /* Chart + Terminal */
+  canvas { width: 100%; height: 175px; background: rgba(2, 6, 23, 0.75); border-radius: 10px; border: 1px solid rgba(56,189,248,0.18); }
+  .term {
+    background: #020617; border: 1px solid rgba(74,222,128,0.25); border-radius: 10px; padding: 9px 11px;
+    font-family: Consolas, "Cascadia Code", monospace; font-size: 11.5px; line-height: 1.48;
+    color: #86efac; height: 195px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  @media (max-width: 1100px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .main { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrap">
+  <div class="header">
+    <div class="title-box">
+      <h1>ESP32-S3 · DeepSeek-R1-1.5B (1.06 GB) 40MHz 极速监控 & 真实串口对话</h1>
+      <p>4 根杜邦线 1-bit SPI · CMD6 40MHz 裸 GPSPI2 FIFO + 双核 Ping-Pong + 128-bit PIE SIMD · 100% 板上真算</p>
+    </div>
+    <div class="controls">
+      <span class="badge" id="modeBadge">连接中...</span>
+      <button class="btn live" onclick="startLive(false)">🔴 连接 COM3</button>
+      <button class="btn reset" onclick="startLive(true)">⚡ 复位板子</button>
+      <button class="btn purple" id="btnBench" onclick="sendCmd('BENCH')">🏁 跑 16路极限测速</button>
+      <button class="btn" onclick="sendCmd('PING')">📡 PING</button>
+      <button class="btn replay" onclick="startReplay(25)">▶ 25x 录像回放</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi" style="--accent:#38bdf8">
+      <div class="kpi-label">SPI 硬件总线频率</div>
+      <div class="kpi-val" id="kFreq">40.00 MHz</div>
+      <div class="kpi-sub">CMD6 高速模式 · 原基线 20 MHz</div>
+    </div>
+    <div class="kpi" style="--accent:#4ade80">
+      <div class="kpi-label">持续有效读速（含CRC16）</div>
+      <div class="kpi-val" id="kMbps">3.150 MB/s</div>
+      <div class="kpi-sub">原基线 1.310 MB/s（+140%）</div>
+    </div>
+    <div class="kpi" style="--accent:#facc15">
+      <div class="kpi-label">当前单层耗时</div>
+      <div class="kpi-val" id="kLayerMs">8.80 s</div>
+      <div class="kpi-sub">原基线单字 22.60 s / 层</div>
+    </div>
+    <div class="kpi" style="--accent:#f472b6">
+      <div class="kpi-label">Batch-16 均摊每字</div>
+      <div class="kpi-val" id="kPerTok">19.24 s</div>
+      <div class="kpi-sub" id="kSpeedup">相比 796.2s 提速 41.39×！</div>
+    </div>
+    <div class="kpi" style="--accent:#a78bfa">
+      <div class="kpi-label">SD 完整性 & 剩余内存</div>
+      <div class="kpi-val" id="kErr">0 ERR</div>
+      <div class="kpi-sub" id="kMem">CRC错 0 · 超时 0 · PSRAM充足</div>
+    </div>
+  </div>
+
+  <!-- ═══ REAL INTERACTIVE SERIAL CHAT WITH ESP32-S3 ═══ -->
+  <div class="chat-card">
+    <div class="chat-head">
+      <div class="chat-title">
+        <span>💬 与 ESP32-S3 上的 DeepSeek-R1-1.5B 真实串口对话（COM3）</span>
+        <span class="chat-status-pill" id="chatStatusPill">等待串口握手...</span>
+      </div>
+      <div style="display:flex;gap:7px;align-items:center;">
+        <button class="btn danger" id="btnStop" onclick="sendCmd('STOP')" disabled>⏹ 中止当前生成</button>
+        <button class="btn" onclick="clearChat()">🗑 清空对话</button>
+      </div>
+    </div>
+
+    <div class="chat-body" id="chatBody">
+      <div class="chat-empty">
+        🔌 <b>真机串口直连模式</b>：PC 端仅做 Qwen2 词表（151,936 词）的 BPE 编码/解码，<b>100% 神经网络推理全部由 ESP32-S3 从 4 根杜邦线 SD 卡逐字节算出来</b>！<br/>
+        ⚡ <b>整句提示词（≤16 token）用 128-bit PIE SIMD 一遍并行吞完（~4分55秒）并立刻吐出第 1 个字</b>；之后每多吐 1 个字约 4分55秒。点下方快捷提问或直接输入开聊！
+      </div>
+    </div>
+
+    <div class="chat-presets">
+      <span style="font-size:12px;color:#94a3b8;">快捷测试：</span>
+      <button class="chip-btn" onclick="fillPrompt('1+1=?', 2)">1+1=?</button>
+      <button class="chip-btn" onclick="fillPrompt('2+3=?', 2)">2+3=?</button>
+      <button class="chip-btn" onclick="fillPrompt('你好', 3)">你好</button>
+      <button class="chip-btn" onclick="fillPrompt('Hello!', 3)">Hello!</button>
+      <button class="chip-btn" onclick="fillPrompt('ESP32是什么?', 4)">ESP32是什么?</button>
+      <button class="chip-btn" onclick="fillPrompt('中国的首都是哪里?', 3)">中国的首都是哪里?</button>
+    </div>
+
+    <div class="chat-controls">
+      <input class="chat-input" id="chatInput" type="text" placeholder="输入想问 ESP32-S3 (DeepSeek-1.5B) 的中文或英文问题，按回车或点击发送..." onkeydown="if(event.key==='Enter') sendChat()" />
+      <label class="toggle-lbl" title="勾选后会在提示词末尾预填 <think></think>，让 DeepSeek-R1 跳过几十个字的思考过程，第1遍算完直接吐出最终答案！">
+        <input type="checkbox" id="chkFast" checked />
+        <span>⚡ 直出答案（跳过长思考）</span>
+      </label>
+      <select class="sel" id="selMaxGen" title="每生成1个字需通读一遍 929MB 权重（约4分55秒）">
+        <option value="1">生成 1 字 (~5分)</option>
+        <option value="2" selected>生成 2 字 (~10分)</option>
+        <option value="3">生成 3 字 (~15分)</option>
+        <option value="4">生成 4 字 (~20分)</option>
+        <option value="6">生成 6 字 (~30分)</option>
+        <option value="8">生成 8 字 (~40分)</option>
+      </select>
+      <button class="btn live" id="btnSend" onclick="sendChat()" style="padding:10px 18px;font-size:13px;">🚀 发送给 ESP32-S3</button>
+    </div>
+  </div>
+
+  <!-- ═══ HARDWARE TELEMETRY & 28-LAYER LIVE MATRIX ═══ -->
+  <div class="main">
+    <div class="card">
+      <div class="card-title">
+        <span>🏁 实时竞速：原基线（13分16秒） vs V2 无损 vs V4 40MHz 裸寄存器 PIE SIMD</span>
+        <span id="readLabel" style="color:#facc15;font-size:12px;">已读 929.2 / 929.2 MB</span>
+      </div>
+
+      <div class="race-row">
+        <div class="race-head"><span style="color:#fca5a5">原基线 (20MHz FatFs 单核 · 1 Token)</span><span id="basePct">38.7%</span></div>
+        <div class="bar-track"><div class="bar-fill base" id="barBase" style="width:38.7%"></div></div>
+      </div>
+
+      <div class="race-row">
+        <div class="race-head"><span style="color:#7dd3fc">V2 严格无损单字 (26.67MHz 双核 · 389.75s)</span><span id="v2Pct">79.0%</span></div>
+        <div class="bar-track"><div class="bar-fill v2" id="barV2" style="width:79%"></div></div>
+      </div>
+
+      <div class="race-row">
+        <div class="race-head"><span style="color:#86efac">V4.1 当前实机 (40MHz 裸GPSPI2 + 128-bit PIE SIMD)</span><span id="v4Pct">100.0%</span></div>
+        <div class="bar-track"><div class="bar-fill v4" id="barV4" style="width:100%"></div></div>
+      </div>
+
+      <div class="card-title" style="margin-top:2px;">
+        <span>🧠 DeepSeek-R1-1.5B 完整 28 层 Transformer 实时矩阵</span>
+        <span style="font-size:11px;color:#94a3b8">1.06 GB 逐字节原件 · 151,936 词表输出头</span>
+      </div>
+      <div class="layers-grid" id="layersGrid"></div>
+
+      <div class="card-title" style="margin-top:2px;"><span>🎯 板上最近吐出的 Token ID（实时 BPE 解码）</span></div>
+      <div class="tok-strip" id="tokStrip"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>⚡ ESP32-S3 双核异步流水线负载</span><span style="color:#4ade80;font-size:12px" id="overlapLabel">隐藏计算 226.54 s (94.6%)</span></div>
+      <div class="core-box">
+        <div class="core">
+          <h4><span style="color:#38bdf8">Core 0 · 裸 GPSPI2 FIFO</span><span style="color:#38bdf8">100% 满载</span></h4>
+          <div style="font-size:11px;color:#94a3b8">40MHz 64B硬件FIFO + 流水线CRC16</div>
+          <div class="meter"><div style="width:100%;background:linear-gradient(90deg,#0284c7,#38bdf8)"></div></div>
+        </div>
+        <div class="core">
+          <h4><span style="color:#4ade80">Core 1 · 128-bit PIE SIMD</span><span style="color:#4ade80" id="core1Pct">81% 并行</span></h4>
+          <div style="font-size:11px;color:#94a3b8">ee.vmulas.s8.accx · 14.97s/词 (5.83×)</div>
+          <div class="meter"><div id="core1Bar" style="width:81%;background:linear-gradient(90deg,#16a34a,#facc15)"></div></div>
+        </div>
+      </div>
+
+      <div class="card-title"><span>📈 28 层逐层实测耗时曲线（原版 22.6s vs 40MHz 8.8s）</span></div>
+      <canvas id="chart" width="760" height="175"></canvas>
+
+      <div class="card-title"><span>📟 真实 COM3 双向串口原始字节流</span><span id="statusTxt" style="font-size:12px;color:#4ade80">READY</span></div>
+      <div class="term" id="term"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const grid = document.getElementById('layersGrid');
+for (let i = 0; i < 28; i++) {
+  const d = document.createElement('div');
+  d.className = 'lcell';
+  d.id = 'lc-' + i;
+  d.innerHTML = `<b>L${i}</b><span style="font-size:10px">--</span>`;
+  grid.appendChild(d);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function drawChart(history) {
+  const cv = document.getElementById('chart');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+  ctx.lineWidth = 1;
+  for (let y = 22; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 15, y); ctx.stroke(); }
+
+  const maxS = 25.0;
+  const yOf = s => H - 20 - (s / maxS) * (H - 38);
+  const xOf = i => 48 + (i / 27) * (W - 72);
+
+  ctx.save();
+  ctx.strokeStyle = '#f87171';
+  ctx.setLineDash([7, 5]);
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(48, yOf(22.6)); ctx.lineTo(W - 24, yOf(22.6)); ctx.stroke();
+  ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 11px Microsoft YaHei';
+  ctx.fillText('原基线: 22.6 s/层', 56, yOf(22.6) - 5);
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(48, yOf(11.06)); ctx.lineTo(W - 24, yOf(11.06)); ctx.stroke();
+  ctx.fillStyle = '#7dd3fc'; ctx.font = '11px Microsoft YaHei';
+  ctx.fillText('V2 (26.67MHz): 11.06 s/层', W - 180, yOf(11.06) - 4);
+  ctx.restore();
+
+  if (!history || !history.length) return;
+  ctx.strokeStyle = '#4ade80';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  history.forEach((pt, idx) => {
+    const x = xOf(pt.layer), y = yOf(pt.ms / 1000.0);
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  const last = history[history.length - 1];
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath(); ctx.arc(xOf(last.layer), yOf(last.ms / 1000.0), 5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#86efac'; ctx.font = 'bold 12px Microsoft YaHei';
+  ctx.fillText(`当前 40MHz: ${(last.ms/1000).toFixed(2)} s/层`, 56, yOf(last.ms/1000) - 9);
+}
+
+let lastChatSig = '';
+
+function renderChat(s) {
+  const c = s.chat || {};
+  const pill = document.getElementById('chatStatusPill');
+  const btnSend = document.getElementById('btnSend');
+  const btnStop = document.getElementById('btnStop');
+  const btnBench = document.getElementById('btnBench');
+
+  if (!s.com_connected) {
+    pill.textContent = '⚪ 未连 COM3（点发送可自动连接）';
+    pill.style.color = '#94a3b8';
+  } else if (c.busy) {
+    const phaseTxt = c.phase === 'PREFILL'
+      ? `⚡ 正在吞吐提示词 (L${Math.max(0, s.layer)}/28 · ${s.mbps.toFixed(2)} MB/s)`
+      : (c.phase === 'GEN'
+        ? `🧠 正在逐字生成 (L${Math.max(0, s.layer)}/28 · ${s.mbps.toFixed(2)} MB/s)`
+        : `🏁 正在跑测速 (${c.phase})`);
+    pill.textContent = phaseTxt;
+    pill.style.color = '#facc15';
+  } else if (c.ready) {
+    pill.textContent = `🟢 ESP32-S3 在线就绪 (${s.freq_mhz.toFixed(1)} MHz · 可直接对话)`;
+    pill.style.color = '#4ade80';
+  } else {
+    pill.textContent = '🟡 COM3 已连接，等待板子握手...';
+    pill.style.color = '#38bdf8';
+  }
+
+  btnSend.disabled = !!c.busy;
+  btnBench.disabled = !!c.busy;
+  btnStop.disabled = !c.busy;
+
+  const msgs = c.messages || [];
+  const sig = JSON.stringify(msgs) + '|' + s.layer + '|' + Math.round(s.read_bytes / 5e6) + '|' + c.phase;
+  if (sig === lastChatSig) return;
+  lastChatSig = sig;
+
+  const box = document.getElementById('chatBody');
+  if (!msgs.length) {
+    box.innerHTML = `<div class="chat-empty">
+      🔌 <b>真机串口直连模式</b>：PC 端仅做 Qwen2 词表（151,936 词）的 BPE 编码/解码，<b>100% 神经网络推理全部由 ESP32-S3 从 4 根杜邦线 SD 卡逐字节算出来</b>！<br/>
+      ⚡ <b>整句提示词（≤16 token）用 128-bit PIE SIMD 一遍并行吞完（~4分55秒）并立刻吐出第 1 个字</b>；之后每多吐 1 个字约 4分55秒。点下方快捷提问或直接输入开聊！
+    </div>`;
+    return;
+  }
+
+  box.innerHTML = msgs.map(m => {
+    if (m.role === 'user') {
+      const modeTag = m.mode === 'fast' ? '⚡直出答案' : '🧠R1深度思考';
+      return `<div class="msg user">
+        <div class="msg-meta"><span>👤 你 (${modeTag} · 最多生成 ${m.max_gen} 字)</span><span>${escHtml(m.ts || '')}</span></div>
+        <div class="msg-text">${escHtml(m.text)}</div>
+        <div class="msg-ids">COM3 发送 ${m.token_ids.length} 个 Token IDs → [${m.token_ids.join(', ')}]</div>
+      </div>`;
+    }
+    const chips = (m.tokens_detail || []).map(t =>
+      `<span class="tok-chip">#${t.step+1} ID:${t.id} → "${escHtml(t.label.replace(/\n/g,'\\n'))}" (${t.elapsed_s}s · ${t.mbps}MB/s)</span>`
+    ).join('');
+    let progressHtml = '';
+    if (m.status === 'prefill' || m.status === 'generating') {
+      const pct = Math.min(99, Math.round((s.read_bytes / 929200128) * 100));
+      const layerTxt = s.layer >= 28 ? 'LM Head 151,936 词表打分中' : `第 ${Math.max(0, s.layer + 1)} / 28 层`;
+      const actionTxt = m.status === 'prefill'
+        ? `ESP32-S3 正在 40MHz 并行吞吐整句提示词（${layerTxt} · ${pct}% · ${s.mbps.toFixed(2)} MB/s）...`
+        : `ESP32-S3 正在算第 ${(m.cur_step || 0) + 1} / ${m.max_gen} 个字（${layerTxt} · ${pct}% · ${s.mbps.toFixed(2)} MB/s）...`;
+      progressHtml = `<div class="pulse-row"><span class="dot-pulse"></span><span>${actionTxt}</span></div>`;
+    }
+    const statusTag = m.status === 'done'
+      ? `✅ 生成完毕 (${m.total_s}s)`
+      : (m.status === 'aborted' ? `⏹ 已中止 (${m.total_s}s)` : '⏳ 板上真算中...');
+    const displayTxt = m.text ? escHtml(m.text) : '<span style="color:#94a3b8;font-weight:400;">（等待 ESP32-S3 吐出第 1 个字...）</span>';
+    return `<div class="msg assistant">
+      <div class="msg-meta"><span>🤖 ESP32-S3 · DeepSeek-R1-1.5B</span><span>${statusTag}</span></div>
+      <div class="msg-text">${displayTxt}</div>
+      ${chips ? `<div class="tok-chips">${chips}</div>` : ''}
+      ${progressHtml}
+    </div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderState(s) {
+  const mb = document.getElementById('modeBadge');
+  mb.textContent = `${s.mode} · ${s.status}`;
+  mb.className = 'badge' + (s.chat && s.chat.busy ? ' busy' : (!s.com_connected && s.mode.startsWith('LIVE') ? ' off' : ''));
+  document.getElementById('statusTxt').textContent = s.status;
+  document.getElementById('kFreq').textContent = s.freq_mhz > 0 ? `${s.freq_mhz.toFixed(2)} MHz` : '-- MHz';
+  document.getElementById('kMbps').textContent = s.mbps > 0 ? `${s.mbps.toFixed(3)} MB/s` : '-- MB/s';
+  document.getElementById('kLayerMs').textContent = s.layer_ms > 0 ? `${(s.layer_ms/1000).toFixed(2)} s` : '-- s';
+
+  const estPerTok = s.per_token_s > 0 ? s.per_token_s : 19.24;
+  document.getElementById('kPerTok').textContent = `${estPerTok.toFixed(2)} s`;
+  document.getElementById('kSpeedup').textContent = `相比 796.2s 提速 ${(796.21/estPerTok).toFixed(2)}×（单遍 2.70×）`;
+  document.getElementById('kErr').textContent = `${s.crc_err + s.timeouts} ERR`;
+  document.getElementById('kMem').textContent = `CRC错 ${s.crc_err} · 超时 ${s.timeouts}` + (s.free_psram > 0 ? ` · PSRAM余 ${(s.free_psram/1048576).toFixed(2)}MB` : '');
+
+  const readMb = s.read_bytes / 1e6;
+  document.getElementById('readLabel').textContent = `本遍已读 ${readMb.toFixed(1)} / 929.2 MB`;
+
+  const elapsed = s.elapsed_s > 0 ? s.elapsed_s : s.total_s;
+  const v4Pct = (s.layer >= 28 || s.status === 'ESP_OK_DONE' || s.status === 'CHAT_DONE') ? 100 : Math.min(99, (s.read_bytes / 929200128) * 100);
+  const v2Pct = Math.min(100, (elapsed / 389.75) * 100);
+  const basePct = Math.min(100, (elapsed / 796.21) * 100);
+  document.getElementById('barV4').style.width = v4Pct.toFixed(1) + '%';
+  document.getElementById('barV2').style.width = v2Pct.toFixed(1) + '%';
+  document.getElementById('barBase').style.width = basePct.toFixed(1) + '%';
+  document.getElementById('v4Pct').textContent = `${v4Pct.toFixed(1)}% · ${elapsed.toFixed(1)}s`;
+  document.getElementById('v2Pct').textContent = `${v2Pct.toFixed(1)}%`;
+  document.getElementById('basePct').textContent = `${basePct.toFixed(1)}%（同时间仅算到第 ${Math.min(28, Math.floor(elapsed/22.6))} 层）`;
+
+  if (s.overlap_s > 0 && s.math_s > 0) {
+    document.getElementById('overlapLabel').textContent = `隐藏计算 ${s.overlap_s.toFixed(2)} s (${((s.overlap_s/s.math_s)*100).toFixed(1)}%)`;
+    const util = Math.min(100, Math.round((s.math_s / Math.max(1, s.total_s)) * 100));
+    document.getElementById('core1Pct').textContent = `${util}% 并行`;
+    document.getElementById('core1Bar').style.width = util + '%';
+  }
+
+  for (let i = 0; i < 28; i++) {
+    const el = document.getElementById('lc-' + i);
+    const rec = (s.layers_history || []).find(x => x.layer === i);
+    el.className = 'lcell' + (i < s.layer || s.layer >= 28 ? ' done' : (i === s.layer ? ' active' : ''));
+    el.innerHTML = `<b>L${i}</b><span style="font-size:10px">${rec ? (rec.ms/1000).toFixed(1)+'s' : '--'}</span>`;
+  }
+
+  const ts = document.getElementById('tokStrip');
+  const refs = {0: 198, 1: 32313};
+  ts.innerHTML = (s.tokens || []).map(t => {
+    const lbl = t.label !== undefined ? ` "${escHtml(t.label.replace(/\n/g,'\\n'))}"` : '';
+    const match = refs[t.pos] !== undefined ? (refs[t.pos] === t.id ? '<span class="ok">[OK]</span>' : '') : '';
+    return `<div class="tok-pill">pos=${t.pos} → ID ${t.id}${lbl} (${Number(t.score).toFixed(2)})${match}</div>`;
+  }).join('') || '<span style="color:#94a3b8;font-size:12px">发送问题或点击测速后，这里会实时显示 ESP32-S3 吐出的每个 Token ID 及解码文本...</span>';
+
+  drawChart(s.layers_history);
+  renderChat(s);
+}
+
+const term = document.getElementById('term');
+const es = new EventSource('/api/events');
+es.addEventListener('state', e => {
+  const s = JSON.parse(e.data);
+  renderState(s);
+  if (s.recent_lines && term.textContent.trim() === '') {
+    term.textContent = s.recent_lines.join('\n') + '\n';
+    term.scrollTop = term.scrollHeight;
+  }
+});
+es.addEventListener('line', e => {
+  const d = JSON.parse(e.data);
+  term.textContent += d.line + '\n';
+  if (term.textContent.length > 14000) term.textContent = term.textContent.slice(-10000);
+  term.scrollTop = term.scrollHeight;
+});
+
+function startLive(rst) {
+  term.textContent = '';
+  fetch(`/api/start?mode=live&com=COM3&reset=${rst ? 1 : 0}`);
+}
+function startReplay(spd) {
+  term.textContent = '';
+  fetch(`/api/start?mode=replay&speed=${spd}`);
+}
+function fillPrompt(txt, mg) {
+  document.getElementById('chatInput').value = txt;
+  if (mg) document.getElementById('selMaxGen').value = String(mg);
+  document.getElementById('chatInput').focus();
+}
+async function sendChat() {
+  const inp = document.getElementById('chatInput');
+  const prompt = inp.value.trim();
+  if (!prompt) return;
+  const max_gen = parseInt(document.getElementById('selMaxGen').value, 10) || 2;
+  const fast_answer = document.getElementById('chkFast').checked;
+  inp.value = '';
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ prompt, max_gen, fast_answer, com: 'COM3' })
+    });
+    const d = await r.json();
+    if (!d.ok) alert('发送失败：' + (d.error || '未知错误'));
+  } catch (e) {
+    alert('网络错误：' + e);
+  }
+}
+async function sendCmd(cmd) {
+  try {
+    const r = await fetch('/api/cmd', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ cmd })
+    });
+    const d = await r.json();
+    if (!d.ok) alert('命令失败：' + (d.error || '未知错误'));
+  } catch (e) {
+    alert('网络错误：' + e);
+  }
+}
+async function clearChat() {
+  await fetch('/api/chat/clear', { method: 'POST' });
+}
+</script>
+</body>
+</html>

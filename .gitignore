@@ -1,0 +1,26 @@
+# ESP-IDF build artifacts
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.deps/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp
+
+# Large model weights & recordings
+*.gguf
+*.bin
+!benchmarks/*.bin
+*.mp4
+*.mkv

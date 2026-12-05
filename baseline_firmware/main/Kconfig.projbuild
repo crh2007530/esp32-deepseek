@@ -1,0 +1,67 @@
+menu "EdgeRuntime Phase 2"
+
+choice ER_SD_INTERFACE
+    prompt "SD card interface"
+    default ER_SD_SPI
+
+config ER_SD_SPI
+    bool "SPI (recommended for the external reader module)"
+
+config ER_SD_MMC
+    bool "SDMMC 1-bit (only if the socket is wired for SDMMC)"
+
+endchoice
+
+config ER_SD_MOSI
+    int "SPI MOSI GPIO"
+    depends on ER_SD_SPI
+    range 0 48
+    default 41
+
+config ER_SD_MISO
+    int "SPI MISO GPIO"
+    depends on ER_SD_SPI
+    range 0 48
+    default 39
+
+config ER_SD_SCLK
+    int "SPI SCLK GPIO"
+    depends on ER_SD_SPI
+    range 0 48
+    default 40
+
+config ER_SD_CS
+    int "SPI CS GPIO"
+    depends on ER_SD_SPI
+    range 0 48
+    default 42
+
+config ER_SD_CLK
+    int "SDMMC CLK GPIO"
+    depends on ER_SD_MMC
+    range 0 48
+    default 4
+
+config ER_SD_CMD
+    int "SDMMC CMD GPIO"
+    depends on ER_SD_MMC
+    range 0 48
+    default 5
+
+config ER_SD_D0
+    int "SDMMC D0 GPIO"
+    depends on ER_SD_MMC
+    range 0 48
+    default 6
+
+config ER_BENCH_MIB
+    int "Benchmark file size in MiB"
+    range 8 256
+    default 64
+
+config ER_BENCH_ITERS
+    int "Maximum read samples per case"
+    range 100 20000
+    default 20000
+
+endmenu

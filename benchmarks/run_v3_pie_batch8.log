@@ -1,0 +1,73 @@
+DEEPSEEK_FAST_V3_BOOT (16B Pre-Scan Raw SPI + Dual-Core Ping-Pong + ESP32-S3 128-bit PIE SIMD Batch-8)
+I (6094) main_task: Returned from app_main()
+FAST_SD_READY freq_hz=26666667 delay_ns=12 preflight_MBps=2.354 prescan_hits=0 misses=4191 extents=1 file_bytes=1066227008
+DEEPSEEK_SETUP mode=v3_pie_batch8 elapsed_us=2974155 free_psram=6501984 free_int=149095
+BENCH_V3_BATCH8_START K=8
+DEEPSEEK_LAYER pos=0 layer=0 first=-0.60532153 sample17=0.46504289 sample777=3.0147095 last=0.27984306 read_bytes=26988032 elapsed_ms=11401.8
+DEEPSEEK_LAYER pos=1 layer=0 first=-0.3784757 sample17=0.90357494 sample777=1.8575931 last=-0.43143791 read_bytes=26988032 elapsed_ms=11401.8
+DEEPSEEK_LAYER pos=0 layer=1 first=-12.860163 sample17=-10.390982 sample777=18.847858 last=-3.5313141 read_bytes=53312512 elapsed_ms=11409.5
+DEEPSEEK_LAYER pos=1 layer=1 first=0.87017101 sample17=0.45923251 sample777=3.0214431 last=-1.5900322 read_bytes=53312512 elapsed_ms=11409.5
+DEEPSEEK_LAYER pos=0 layer=2 first=-10.160612 sample17=-9.1481133 sample777=-33.051128 last=-4.2367277 read_bytes=79636992 elapsed_ms=11410.4
+DEEPSEEK_LAYER pos=1 layer=2 first=1.734045 sample17=0.014753103 sample777=1.469044 last=-2.7188325 read_bytes=79636992 elapsed_ms=11410.4
+DEEPSEEK_LAYER pos=0 layer=3 first=-10.758771 sample17=-9.331234 sample777=-33.495678 last=-4.7509174 read_bytes=105961472 elapsed_ms=11409.5
+DEEPSEEK_LAYER pos=1 layer=3 first=1.9172899 sample17=0.50954962 sample777=1.346136 last=-1.7821336 read_bytes=105961472 elapsed_ms=11409.5
+DEEPSEEK_LAYER pos=0 layer=4 first=-10.889253 sample17=-8.6547937 sample777=-34.405754 last=-5.1623392 read_bytes=132285952 elapsed_ms=11406.2
+DEEPSEEK_LAYER pos=1 layer=4 first=2.9390934 sample17=1.5714579 sample777=1.2058419 last=-1.8221096 read_bytes=132285952 elapsed_ms=11406.2
+DEEPSEEK_LAYER pos=0 layer=5 first=-11.342301 sample17=-8.1817579 sample777=-34.40086 last=-4.5321236 read_bytes=158610432 elapsed_ms=11409.2
+DEEPSEEK_LAYER pos=1 layer=5 first=2.5790167 sample17=2.0062718 sample777=1.0924869 last=-0.99368954 read_bytes=158610432 elapsed_ms=11409.2
+DEEPSEEK_LAYER pos=0 layer=6 first=-11.365089 sample17=-7.9768553 sample777=-34.589653 last=-5.1229186 read_bytes=184934912 elapsed_ms=11403.8
+DEEPSEEK_LAYER pos=1 layer=6 first=2.5936587 sample17=1.5602682 sample777=0.85449529 last=-0.65900755 read_bytes=184934912 elapsed_ms=11403.8
+DEEPSEEK_LAYER pos=0 layer=7 first=-11.220297 sample17=-7.0398946 sample777=-34.2924 last=-5.5463033 read_bytes=211259392 elapsed_ms=11403.1
+DEEPSEEK_LAYER pos=1 layer=7 first=1.9565152 sample17=1.9701202 sample777=1.7476881 last=-1.3513772 read_bytes=211259392 elapsed_ms=11403.1
+DEEPSEEK_LAYER pos=0 layer=8 first=-11.001124 sample17=-6.8667226 sample777=-34.249542 last=-5.3891878 read_bytes=237583872 elapsed_ms=11402.2
+DEEPSEEK_LAYER pos=1 layer=8 first=3.0320115 sample17=1.4066707 sample777=1.974371 last=-0.8908323 read_bytes=237583872 elapsed_ms=11402.2
+DEEPSEEK_LAYER pos=0 layer=9 first=-10.914654 sample17=-6.4798021 sample777=-34.007034 last=-5.7394643 read_bytes=263908352 elapsed_ms=11402.8
+DEEPSEEK_LAYER pos=1 layer=9 first=2.8054626 sample17=1.5407916 sample777=2.1483693 last=-0.55223566 read_bytes=263908352 elapsed_ms=11402.8
+DEEPSEEK_LAYER pos=0 layer=10 first=-11.092578 sample17=-6.2232447 sample777=-33.926659 last=-6.1187234 read_bytes=290232832 elapsed_ms=11404.0
+DEEPSEEK_LAYER pos=1 layer=10 first=3.0840206 sample17=1.8121216 sample777=2.2594004 last=-0.02986446 read_bytes=290232832 elapsed_ms=11404.0
+DEEPSEEK_LAYER pos=0 layer=11 first=-11.204118 sample17=-6.2508321 sample777=-33.690609 last=-6.3552666 read_bytes=316557312 elapsed_ms=11404.2
+DEEPSEEK_LAYER pos=1 layer=11 first=2.261831 sample17=2.4391196 sample777=2.3757148 last=-0.18583924 read_bytes=316557312 elapsed_ms=11404.2
+DEEPSEEK_LAYER pos=0 layer=12 first=-11.194398 sample17=-6.2771015 sample777=-33.595581 last=-6.1777139 read_bytes=342881792 elapsed_ms=11402.1
+DEEPSEEK_LAYER pos=1 layer=12 first=2.3779368 sample17=2.3330863 sample777=2.6046269 last=-0.10628256 read_bytes=342881792 elapsed_ms=11402.1
+DEEPSEEK_LAYER pos=0 layer=13 first=-10.942399 sample17=-5.6715298 sample777=-34.197102 last=-5.9818997 read_bytes=369206272 elapsed_ms=11403.0
+DEEPSEEK_LAYER pos=1 layer=13 first=1.9794179 sample17=2.9917834 sample777=1.6472934 last=0.41206014 read_bytes=369206272 elapsed_ms=11403.0
+DEEPSEEK_LAYER pos=0 layer=14 first=-11.060968 sample17=-6.2493906 sample777=-34.328041 last=-5.7475772 read_bytes=395530752 elapsed_ms=11403.3
+DEEPSEEK_LAYER pos=1 layer=14 first=1.7321432 sample17=2.4741585 sample777=1.6812255 last=0.32916915 read_bytes=395530752 elapsed_ms=11403.3
+DEEPSEEK_LAYER pos=0 layer=15 first=-11.15374 sample17=-6.8843918 sample777=-34.332981 last=-5.977705 read_bytes=421855232 elapsed_ms=11401.9
+DEEPSEEK_LAYER pos=1 layer=15 first=1.743125 sample17=2.1455457 sample777=1.1099037 last=0.49332744 read_bytes=421855232 elapsed_ms=11401.9
+DEEPSEEK_LAYER pos=0 layer=16 first=-11.191255 sample17=-6.6483016 sample777=-34.080791 last=-7.4506707 read_bytes=448179712 elapsed_ms=11403.6
+DEEPSEEK_LAYER pos=1 layer=16 first=2.1387007 sample17=2.2490203 sample777=0.64053971 last=0.254574 read_bytes=448179712 elapsed_ms=11403.6
+DEEPSEEK_LAYER pos=0 layer=17 first=-11.225657 sample17=-7.3229985 sample777=-33.969646 last=-7.3386378 read_bytes=474504192 elapsed_ms=11405.0
+DEEPSEEK_LAYER pos=1 layer=17 first=1.8189435 sample17=2.5312588 sample777=1.0645788 last=-0.3943153 read_bytes=474504192 elapsed_ms=11405.0
+DEEPSEEK_LAYER pos=0 layer=18 first=-10.902224 sample17=-7.6705942 sample777=-31.769018 last=-8.0075483 read_bytes=500828672 elapsed_ms=11402.1
+DEEPSEEK_LAYER pos=1 layer=18 first=1.7353659 sample17=1.3430822 sample777=0.34805894 last=-0.78449249 read_bytes=500828672 elapsed_ms=11402.1
+DEEPSEEK_LAYER pos=0 layer=19 first=-11.224195 sample17=-7.4565306 sample777=-30.216946 last=-8.3816881 read_bytes=527153152 elapsed_ms=11403.0
+DEEPSEEK_LAYER pos=1 layer=19 first=1.6176475 sample17=2.732769 sample777=-0.71666622 last=1.4960724 read_bytes=527153152 elapsed_ms=11403.0
+DEEPSEEK_LAYER pos=0 layer=20 first=-11.662755 sample17=-7.0206251 sample777=-29.622355 last=-8.6768789 read_bytes=553477632 elapsed_ms=11406.2
+DEEPSEEK_LAYER pos=1 layer=20 first=1.200712 sample17=1.8905451 sample777=-1.5123688 last=0.57814598 read_bytes=553477632 elapsed_ms=11406.2
+DEEPSEEK_LAYER pos=0 layer=21 first=-12.757895 sample17=-6.2835164 sample777=-30.001173 last=-8.8012486 read_bytes=579802112 elapsed_ms=11405.9
+DEEPSEEK_LAYER pos=1 layer=21 first=1.5658273 sample17=3.4498563 sample777=0.0089989901 last=1.46784 read_bytes=579802112 elapsed_ms=11405.9
+DEEPSEEK_LAYER pos=0 layer=22 first=-13.524208 sample17=-6.860219 sample777=-29.548792 last=-10.037418 read_bytes=606126592 elapsed_ms=11406.4
+DEEPSEEK_LAYER pos=1 layer=22 first=0.92573118 sample17=3.9754767 sample777=-1.2641993 last=1.066551 read_bytes=606126592 elapsed_ms=11406.4
+DEEPSEEK_LAYER pos=0 layer=23 first=-14.558291 sample17=-6.5208788 sample777=-30.845695 last=-10.154997 read_bytes=632451072 elapsed_ms=11406.5
+DEEPSEEK_LAYER pos=1 layer=23 first=1.6275105 sample17=4.000524 sample777=-1.6185776 last=3.62093 read_bytes=632451072 elapsed_ms=11406.5
+DEEPSEEK_LAYER pos=0 layer=24 first=-14.871178 sample17=-3.2283242 sample777=-30.979338 last=-10.276711 read_bytes=658775552 elapsed_ms=11406.0
+DEEPSEEK_LAYER pos=1 layer=24 first=1.0539553 sample17=5.2346125 sample777=-2.285413 last=4.7871933 read_bytes=658775552 elapsed_ms=11406.0
+DEEPSEEK_LAYER pos=0 layer=25 first=-13.074698 sample17=-4.1422606 sample777=-23.539175 last=-12.247243 read_bytes=685100032 elapsed_ms=11404.2
+DEEPSEEK_LAYER pos=1 layer=25 first=1.2803638 sample17=4.1331167 sample777=-0.51027095 last=6.0503039 read_bytes=685100032 elapsed_ms=11404.2
+DEEPSEEK_LAYER pos=0 layer=26 first=-22.540934 sample17=-11.181448 sample777=-7.5818443 last=-11.740269 read_bytes=711424512 elapsed_ms=11406.0
+DEEPSEEK_LAYER pos=1 layer=26 first=-1.085893 sample17=5.427844 sample777=-0.27822369 last=8.2419548 read_bytes=711424512 elapsed_ms=11406.0
+DEEPSEEK_LAYER pos=0 layer=27 first=15.291988 sample17=20.814064 sample777=-61.440033 last=-19.811115 read_bytes=737748992 elapsed_ms=11406.5
+DEEPSEEK_LAYER pos=1 layer=27 first=-1.5319759 sample17=8.189744 sample777=-1.2596822 last=8.7449141 read_bytes=737748992 elapsed_ms=11406.5
+DEEPSEEK_TOKEN mode=full pos=0 id=198 score=11.885099 elapsed_ms=50159.4
+DEEPSEEK_TOKEN mode=full pos=1 id=32313 score=18.128384 elapsed_ms=50159.4
+DEEPSEEK_TOKEN mode=full pos=2 id=11 score=27.30081 elapsed_ms=50159.4
+DEEPSEEK_TOKEN mode=full pos=3 id=4416 score=15.995042 elapsed_ms=50159.4
+DEEPSEEK_TOKEN mode=full pos=4 id=271 score=27.899883 elapsed_ms=50159.4
+DEEPSEEK_TOKEN mode=full pos=5 id=71486 score=23.504108 elapsed_ms=50159.4
+DEEPSEEK_TOKEN mode=full pos=6 id=11 score=21.862881 elapsed_ms=50159.4
+DEEPSEEK_TOKEN mode=full pos=7 id=71486 score=14.750944 elapsed_ms=50159.4
+BENCH_V3_BATCH8_DONE K=8 total_s=401.275 per_token_s=50.159 sd_MBps=2.351 freq_hz=26666667 math_s=137.95 overlap_saved_s=131.58 crc_err=0 to=0 rec=0
+DEEPSEEK_DONE mode=full read_bytes=929188864
+I (410402) DeepSeekFastV3: DEEPSEEK_STATUS ESP_OK
+I (410406) DeepSeekFastV3: TEST_DONE
